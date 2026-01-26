@@ -55,3 +55,83 @@ Crack a single Base64 encoded file encrypted with AES-CBC.
 ```bash
 python3 crypto_breaker.py aes -f target.b64 -w wordlist.txt -m CBC
 ```
+
+### 2. ChaCha20 Decryption
+Crack a ChaCha20 stream cipher. You must provide the Nonce (IV).
+
+```bash
+python3 crypto_breaker.py aes --chacha -f target.b64 --iv "YOUR_NONCE_BASE64" -w wordlist.txt
+```
+
+### 3. Batch Mode (Massive Cracking)
+Process a JSON file containing multiple targets. Perfect for "loot" obtained from compromised servers.
+
+```targets.json``` **format:**
+```bash
+[
+  {
+    "id": "target_01",
+    "ciphertext": "BASE64_STRING...",
+    "iv": "BASE64_IV...",
+    "salt": "OPTIONAL_SALT"
+  },
+  { "id": "target_02", ... }
+]
+```
+
+**Command:**
+```bash
+python3 crypto_breaker.py aes --batch targets.json -w wordlist.txt --webhook "[https://discord.com/api/](https://discord.com/api/)..."
+```
+
+### 4. Custom Strategy (Plugin System)
+If the target uses a weird password logic (e.g., ```MD5(Reverse(Password)))```, write a plugin!
+
+```my_plugin.py```:
+
+```bash
+import hashlib
+def derive(password, salt):
+    # Custom Logic: Reverse password then MD5
+    return hashlib.md5(password[::-1].encode()).hexdigest().encode()
+```
+
+### Command:
+
+```bash
+python3 crypto_breaker.py aes -f target.b64 -w wordlist.txt -s custom --plugin my_plugin.py
+```
+
+### 5. Hash Cracking
+Crack a standard hash (e.g., MD5).
+
+```bash
+python3 crypto_breaker.py hash "5d41402abc4b2a76b9719d911017c592" -a md5 -w wordlist.txt
+```
+## ⚙️ Advanced Options
+
+| Flag | Description |
+| :--- | :--- |
+| `-p [N]` | Number of CPU processes (workers). Default: All cores. |
+| `--webhook [URL]` | Discord/Slack Webhook URL for real-time alerts. |
+| `--throttle [SEC]` | Sleep time between attempts (Anti-Spam/Stealth). |
+| `--no-slice` | Disable auto-slicing of IVs (use if IV is not prepended to ciphertext). |
+| `--ignore-heuristics` | Save result even if it looks like binary garbage (disable entropy check). |
+| `-s [STRATEGY]` | KDF Strategy: `plain`, `md5`, `sha1`, `pbkdf2_sha1`, `legacy` (SHA1->MD5). |
+
+## 🛡️ Recursive Unpacking (Matryoshka)
+
+Crypto-Breaker automatically detects nested payloads.
+
+* **Scenario:** You crack an AES password.
+* **Result:** The output is a GZIP file.
+* **Action:** The tool automatically decompresses the GZIP.
+* **Result 2:** Inside the GZIP is a JSON text.
+* **Final Output:** The tool saves the JSON text to `filename.extracted`.
+
+No manual intervention required.
+
+## 🚨 Disclaimer
+
+This tool is created for **Educational Purposes** and **Authorized Security Testing** only.
+The author is not responsible for any misuse or damage caused by this program. Always obtain proper authorization before testing systems you do not own.
