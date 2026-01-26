@@ -1,0 +1,13 @@
+/caso*
+/gen*
+/fix*
+/recovered*
+/qa*
+/meu*
+/nonce*
+/resultado*
+/targets*
+/wordlist*
+/test*
+__pycache__/
+venv/
