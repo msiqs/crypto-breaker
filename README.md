@@ -1,8 +1,9 @@
-# 🔓 Crypto-Breaker v1.0 (Public Release)
+# 🔓 Crypto-Breaker v1.1 (Modular Edition)
 
 ![Python Version](https://img.shields.io/badge/python-3.8%2B-blue)
 ![License](https://img.shields.io/badge/license-MIT-green)
-![Status](https://img.shields.io/badge/status-stable-green)
+![Status](https://img.shields.io/badge/status-stable-success)
+![Version](https://img.shields.io/badge/version-1.1.0-orange)
 
 **Crypto-Breaker** is a modular, high-performance cryptographic offensive tool designed for Red Teamers, CTF players, and Malware Analysts. Unlike standard brute-force tools (like Hashcat), Crypto-Breaker focuses on **logic-based attacks**, **recursive unpacking**, and **custom key derivation strategies**.
 
@@ -13,6 +14,7 @@ It is built to handle complex scenarios where raw GPU power is not enough, such 
 ## ⚡ Key Features
 
 * **🕵️ Recursive Analysis (Matryoshka):** Automatically detects if a decrypted payload is compressed (Gzip, Zlib, Zip) or encoded (Base64) and unpacks it recursively until plain text is found.
+* **🏗️ Modular Architecture (v1.1):** Completely refactored codebase using a professional package structure (`src/core`, `src/attacks`), making it stable and easy to extend.
 * **🔌 Plugin System:** Extend the tool's logic with custom Python scripts to handle exotic Key Derivation Functions (KDFs) without modifying the core code.
 * **🚀 Multi-Algorithm Support:**
     * **AES:** CBC, GCM (Auth), CTR, ECB.
@@ -24,6 +26,21 @@ It is built to handle complex scenarios where raw GPU power is not enough, such 
 * **🧵 Smart Concurrency:** Uses Python's `multiprocessing` to utilize all CPU cores effectively.
 
 ---
+
+## 📂 Project Structure
+
+The project has been refactored in **v1.1** for scalability:
+
+```text
+crypto-breaker/
+├── main.py             # CLI Entry Point
+├── requirements.txt    # Dependencies
+├── src/                # Core Logic Modules
+│   ├── attacks/        # AES, ChaCha & Hash logic
+│   ├── core/           # Engine & Worker orchestration
+│   ├── utils/          # Heuristics, I/O, Webhooks
+│   └── config.py       # Global configurations
+```
 
 ## 🛠️ Installation
 
@@ -46,21 +63,20 @@ It is built to handle complex scenarios where raw GPU power is not enough, such 
 ---
 
 ## 📖 Usage Guide
-
-Crypto-Breaker uses a sub-command structure (similar to `git`). The main commands are `aes` (for symmetric ciphers) and `hash` (for hashes).
+The main entry point is main.py.
 
 ### 1. Basic AES Decryption (Single File)
 Crack a single Base64 encoded file encrypted with AES-CBC.
 
 ```bash
-python3 crypto_breaker.py aes -f target.b64 -w wordlist.txt -m CBC
+python3 main.py aes -f target.b64 -w wordlist.txt -m CBC
 ```
 
 ### 2. ChaCha20 Decryption
 Crack a ChaCha20 stream cipher. You must provide the Nonce (IV).
 
 ```bash
-python3 crypto_breaker.py aes --chacha -f target.b64 --iv "YOUR_NONCE_BASE64" -w wordlist.txt
+python3 main.py aes --chacha -f target.b64 --iv "YOUR_NONCE_BASE64" -w wordlist.txt
 ```
 
 ### 3. Batch Mode (Massive Cracking)
@@ -81,7 +97,7 @@ Process a JSON file containing multiple targets. Perfect for "loot" obtained fro
 
 **Command:**
 ```bash
-python3 crypto_breaker.py aes --batch targets.json -w wordlist.txt --webhook "[https://discord.com/api/](https://discord.com/api/)..."
+python3 main.py aes --batch targets.json -w wordlist.txt --webhook "[https://discord.com/api/](https://discord.com/api/)..."
 ```
 
 ### 4. Custom Strategy (Plugin System)
@@ -99,14 +115,14 @@ def derive(password, salt):
 ### Command:
 
 ```bash
-python3 crypto_breaker.py aes -f target.b64 -w wordlist.txt -s custom --plugin my_plugin.py
+python3 main.py aes -f target.b64 -w wordlist.txt -s custom --plugin my_plugin.py
 ```
 
 ### 5. Hash Cracking
 Crack a standard hash (e.g., MD5).
 
 ```bash
-python3 crypto_breaker.py hash "5d41402abc4b2a76b9719d911017c592" -a md5 -w wordlist.txt
+python3 main.py hash "5d41402abc4b2a76b9719d911017c592" -a md5 -w wordlist.txt
 ```
 ## ⚙️ Advanced Options
 
