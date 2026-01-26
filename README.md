@@ -63,21 +63,20 @@ crypto-breaker/
 ---
 
 ## 📖 Usage Guide
-
-Crypto-Breaker uses a sub-command structure (similar to `git`). The main commands are `aes` (for symmetric ciphers) and `hash` (for hashes).
+The main entry point is main.py.
 
 ### 1. Basic AES Decryption (Single File)
 Crack a single Base64 encoded file encrypted with AES-CBC.
 
 ```bash
-python3 crypto_breaker.py aes -f target.b64 -w wordlist.txt -m CBC
+python3 main.py aes -f target.b64 -w wordlist.txt -m CBC
 ```
 
 ### 2. ChaCha20 Decryption
 Crack a ChaCha20 stream cipher. You must provide the Nonce (IV).
 
 ```bash
-python3 crypto_breaker.py aes --chacha -f target.b64 --iv "YOUR_NONCE_BASE64" -w wordlist.txt
+python3 main.py aes --chacha -f target.b64 --iv "YOUR_NONCE_BASE64" -w wordlist.txt
 ```
 
 ### 3. Batch Mode (Massive Cracking)
@@ -98,7 +97,7 @@ Process a JSON file containing multiple targets. Perfect for "loot" obtained fro
 
 **Command:**
 ```bash
-python3 crypto_breaker.py aes --batch targets.json -w wordlist.txt --webhook "[https://discord.com/api/](https://discord.com/api/)..."
+python3 main.py aes --batch targets.json -w wordlist.txt --webhook "[https://discord.com/api/](https://discord.com/api/)..."
 ```
 
 ### 4. Custom Strategy (Plugin System)
@@ -116,14 +115,14 @@ def derive(password, salt):
 ### Command:
 
 ```bash
-python3 crypto_breaker.py aes -f target.b64 -w wordlist.txt -s custom --plugin my_plugin.py
+python3 main.py aes -f target.b64 -w wordlist.txt -s custom --plugin my_plugin.py
 ```
 
 ### 5. Hash Cracking
 Crack a standard hash (e.g., MD5).
 
 ```bash
-python3 crypto_breaker.py hash "5d41402abc4b2a76b9719d911017c592" -a md5 -w wordlist.txt
+python3 main.py hash "5d41402abc4b2a76b9719d911017c592" -a md5 -w wordlist.txt
 ```
 ## ⚙️ Advanced Options
 
