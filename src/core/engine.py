@@ -22,7 +22,8 @@ class BaseEngine:
         self.sess_file = None if args.ephemeral or args.wordlist=='-' else args.session_file
         self.found = 0
         self.start_t = time.time()
-        
+        self._current_offset = 0
+
     def load_session(self):
         if self.sess_file and os.path.exists(self.sess_file):
             try: return json.load(open(self.sess_file)).get('offset', 0)
@@ -39,7 +40,7 @@ class BaseEngine:
 
     def get_gen_with_offset(self, start_offset):
         src = self.args.wordlist
-        if src == '-': 
+        if src == '-':
             for line in sys.stdin: yield line.strip()
             return
         if src.startswith('http'):
@@ -51,6 +52,7 @@ class BaseEngine:
                 f.seek(start_offset)
                 print(f"[*] Instant Resume: Jumped to byte offset {start_offset}")
             while True:
+                self._current_offset = f.tell()
                 line = f.readline()
                 if not line: break
                 yield line.strip()
@@ -66,6 +68,7 @@ class BaseEngine:
 
         with concurrent.futures.ProcessPoolExecutor(max_w, initializer=init_worker, initargs=(self.args.plugin,)) as exe:
             futures = []
+            future_sizes = {}
             batch = []
             processed_count = 0
             try:
@@ -73,25 +76,32 @@ class BaseEngine:
                     if SHUTDOWN_EVENT.is_set(): break
                     batch.append(w)
                     if len(batch) >= batch_size:
-                        futures.append(exe.submit(func, batch, targets, conf))
+                        f = exe.submit(func, batch, targets, conf)
+                        future_sizes[f] = len(batch)
+                        futures.append(f)
                         batch = []
                     if len(futures) > max_w * 5:
                         done, _ = concurrent.futures.wait(futures, return_when=concurrent.futures.FIRST_COMPLETED)
                         for f in done:
                             futures.remove(f)
                             res = f.result()
-                            processed_count += batch_size
-                            if processed_count % 50000 == 0: pass 
-                            if res: 
-                                for r in res: 
+                            processed_count += future_sizes.pop(f, batch_size)
+                            if self.sess_file and processed_count % 10000 == 0:
+                                self.save_session(self._current_offset)
+                            if res:
+                                for r in res:
                                     self.found += 1
                                     UI.success(r, WebhookManager)
                             if processed_count % 2000 == 0 and not self.args.json:
                                 UI.progress(processed_count, processed_count/(time.time()-self.start_t), self.found)
-                if batch: futures.append(exe.submit(func, batch, targets, conf))
+                if batch:
+                    f = exe.submit(func, batch, targets, conf)
+                    future_sizes[f] = len(batch)
+                    futures.append(f)
                 for f in concurrent.futures.as_completed(futures):
                     res = f.result()
-                    if res: 
+                    processed_count += future_sizes.pop(f, batch_size)
+                    if res:
                         for r in res: UI.success(r, WebhookManager)
             except KeyboardInterrupt: pass
         if self.sess_file and os.path.exists(self.sess_file): os.remove(self.sess_file)
@@ -102,9 +112,10 @@ class CryptoEngine(BaseEngine):
         targets = []
         if self.args.batch:
             try:
-                with open(self.args.batch, 'r') as f:
-                    first_char = f.read(1); f.seek(0)
-                    if first_char in ('{', '['):
+                with open(self.args.batch, 'r', encoding='utf-8-sig') as f:
+                    header = f.read(16).strip()
+                    f.seek(0)
+                    if header.startswith(('{', '[')):
                         try:
                             data = json.load(f)
                             iter_rows = data if isinstance(data, list) else [data]
@@ -136,7 +147,7 @@ class CryptoEngine(BaseEngine):
                 except: pass
 
             raw = b''
-            if self.args.file: 
+            if self.args.file:
                 try:
                     with open(self.args.file, 'rb') as f: raw = f.read()
                     if self.args.format != 'raw': raw = self._dec(raw.decode().strip())
@@ -151,13 +162,21 @@ class CryptoEngine(BaseEngine):
             targets.append(t)
         c_conf = CryptoConfig(
             cipher_type='CHACHA20' if self.args.chacha else 'AES',
-            mode=self.args.mode, strategy=self.args.strategy, key_size=self.args.key_size//8, 
-            iter_count=self.args.iter, ignore_heuristics=self.args.ignore_heuristics, 
-            smart_encoding=self.args.smart_encoding, mangle_level=self.args.mangle, 
+            mode=self.args.mode, strategy=self.args.strategy, key_size=self.args.key_size//8,
+            iter_count=self.args.iter, ignore_heuristics=self.args.ignore_heuristics,
+            smart_encoding=self.args.smart_encoding, mangle_level=self.args.mangle,
             throttle=self.args.throttle, disable_slice=self.args.no_slice,
             webhook_url=self.args.webhook
         )
-        self.execute(process_crypto_batch, targets, c_conf, batch_size=500)
+        base = 500
+        if c_conf.strategy.startswith('pbkdf2') and c_conf.iter_count >= 10000:
+            batch_size = max(10, base // (c_conf.iter_count // 1000))
+        elif c_conf.strategy == 'plain':
+            batch_size = 2000
+        else:
+            batch_size = base
+        self.execute(process_crypto_batch, targets, c_conf, batch_size=batch_size)
+
     def _dec(self, s):
         if not s: return None
         try:
@@ -171,9 +190,9 @@ class HashEngine(BaseEngine):
         targets = []
         if self.args.batch:
             try:
-                for row in csv.DictReader(open(self.args.batch)): 
+                for row in csv.DictReader(open(self.args.batch)):
                     targets.append(TargetConfig(id=row['id'], target_hash=row['hash']))
             except Exception as e: sys.exit(f"[!] Batch Error: {e}")
         else: targets.append(TargetConfig(id='single', target_hash=self.args.target_hash))
-        c_conf = CryptoConfig(mangle_level=self.args.mangle)
+        c_conf = CryptoConfig(mangle_level=self.args.mangle, hash_algo=self.args.algo)
         self.execute(process_hash_batch, targets, c_conf, batch_size=5000)

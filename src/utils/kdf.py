@@ -3,16 +3,21 @@ import importlib.util
 from typing import Tuple, Optional
 
 PLUGIN_FUNC = None
+_PLUGIN_LOAD_ERROR: Optional[str] = None
 
 def init_worker(plugin_path):
-    global PLUGIN_FUNC
+    global PLUGIN_FUNC, _PLUGIN_LOAD_ERROR
     if plugin_path:
         try:
             spec = importlib.util.spec_from_file_location("c", plugin_path)
             mod = importlib.util.module_from_spec(spec)
             spec.loader.exec_module(mod)
-            if hasattr(mod, 'derive'): PLUGIN_FUNC = mod.derive
-        except: pass
+            if hasattr(mod, 'derive'):
+                PLUGIN_FUNC = mod.derive
+            else:
+                _PLUGIN_LOAD_ERROR = f"Plugin '{plugin_path}' has no 'derive' function"
+        except Exception as e:
+            _PLUGIN_LOAD_ERROR = f"Plugin load failed: {type(e).__name__}: {e}"
 
 def mangle_candidate(word: str, level: int):
     yield word
@@ -45,7 +50,7 @@ def key_derive(cand, cfg, salt) -> Tuple[Optional[bytes], Optional[str]]:
             except Exception as e:
                 return None, f"Custom Plugin Error: {e}"
         else:
-            return None, "Strategy 'custom' selected but no plugin loaded."
+            return None, _PLUGIN_LOAD_ERROR or "Strategy 'custom' selected but no plugin loaded."
     else: 
         s1 = hashlib.sha1(cand).hexdigest()
         k = hashlib.md5(s1.encode()).hexdigest().encode()
