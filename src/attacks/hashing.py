@@ -3,8 +3,9 @@ from collections import defaultdict
 from src.utils.common import SHUTDOWN_EVENT
 from src.utils.kdf import mangle_candidate
 
-def process_hash_batch(candidates, targets, algo, cfg):
+def process_hash_batch(candidates, targets, cfg):
     if SHUTDOWN_EVENT.is_set(): return None
+    algo = cfg.hash_algo
     res = []
     t_map = defaultdict(list)
     for t in targets: t_map[t.target_hash.lower()].append(t.id)

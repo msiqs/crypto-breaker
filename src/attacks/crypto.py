@@ -13,6 +13,7 @@ def process_crypto_batch(candidates, targets: List[TargetConfig], cfg: CryptoCon
     res = []
     local_plugin_error_shown = False
     if cfg.throttle > 0: time.sleep(cfg.throttle)
+    targets = sorted(targets, key=lambda t: t.salt or b'')
 
     for base_word in candidates:
         if SHUTDOWN_EVENT.is_set(): break
@@ -49,7 +50,7 @@ def process_crypto_batch(candidates, targets: List[TargetConfig], cfg: CryptoCon
                 if cfg.cipher_type == 'CHACHA20':
                     try:
                         if not eff_iv or len(eff_iv) not in [8, 12, 24]:
-                            if len(eff_ct) > 12: eff_iv = eff_ct[:8]; eff_ct = eff_ct[8:]
+                            if len(eff_ct) > 12: eff_iv = eff_ct[:12]; eff_ct = eff_ct[12:]
                         cipher = ChaCha20.new(key=last_key, nonce=eff_iv)
                         temp_pt = cipher.decrypt(eff_ct)
                         ok, d, unpacked = recursive_analyze(temp_pt)

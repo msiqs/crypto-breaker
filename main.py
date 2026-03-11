@@ -81,13 +81,23 @@ def main():
     hsh.add_argument("--mangle", type=int, default=0)
     
     args = p.parse_args()
-    if args.cmd == 'aes': CryptoEngine(args).run()
-    elif args.cmd == 'hash': HashEngine(args).run()
-    else: p.print_help()
+    engine = None
+    if args.cmd == 'aes':
+        engine = CryptoEngine(args)
+        engine.run()
+    elif args.cmd == 'hash':
+        engine = HashEngine(args)
+        engine.run()
+    else:
+        p.print_help()
+        sys.exit(2)
 
     if args.webhook:
         print("[*] Waiting for Webhook dispatch...")
         WebhookManager.stop()
+
+    if engine is not None:
+        sys.exit(0 if engine.found > 0 else 1)
 
 if __name__ == "__main__":
     signal.signal(signal.SIGINT, lambda s,f: SHUTDOWN_EVENT.set())

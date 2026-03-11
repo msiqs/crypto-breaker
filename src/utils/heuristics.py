@@ -59,7 +59,7 @@ def recursive_analyze(data: bytes, depth=0):
         s = data[:512].decode('utf-8')
         if len(s) > 0:
             printable_ratio = sum(1 for c in s if c in string.printable) / len(s)
-            if printable_ratio > 0.85: 
+            if printable_ratio > 0.92:
                 if s.strip().startswith('{') and s.strip().endswith('}'):
                     return True, "[TEXT] JSON", data
                 return True, "[TEXT]", data

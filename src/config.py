@@ -31,3 +31,4 @@ class CryptoConfig:
     throttle: float = 0.0
     disable_slice: bool = False
     webhook_url: Optional[str] = None
+    hash_algo: str = 'md5'
